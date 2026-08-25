@@ -33,10 +33,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
         position: 'sticky',
         top: 0,
         zIndex: 100,
-        backgroundColor: 'rgba(250, 250, 249, 0.92)',
-        backdropFilter: 'blur(10px)',
+        backgroundColor: 'var(--bg-header)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
         borderBottom: '1px solid var(--border-subtle)',
-        transition: 'background-color var(--transition-normal)'
+        transition: 'background-color var(--transition-normal), border-color var(--transition-normal)'
       }}
       className="nav-header"
     >
