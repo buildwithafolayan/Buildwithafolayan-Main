@@ -27,6 +27,7 @@ declare global {
     posthog?: {
       capture: (eventName: string, properties?: Record<string, any>) => void;
     };
+    clarity?: (action: string, ...args: any[]) => void;
   }
 }
 
@@ -50,7 +51,16 @@ export function trackEvent(eventName: AnalyticsEventType, properties?: Record<st
       }
     }
 
-    // 3. Custom browser event for internal reactivity
+    // 3. Microsoft Clarity custom event tagging
+    if (typeof window.clarity === 'function') {
+      try {
+        window.clarity('event', eventName);
+      } catch (err) {
+        console.warn('[Analytics] Clarity error:', err);
+      }
+    }
+
+    // 4. Custom browser event for internal reactivity
     window.dispatchEvent(
       new CustomEvent('analytics_event', {
         detail: { eventName, properties, timestamp: new Date().toISOString() }
