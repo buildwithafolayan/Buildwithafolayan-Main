@@ -20,24 +20,24 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="grid grid-cols-4 gap-8" style={{ marginBottom: 'var(--space-12)' }}>
           {/* Col 1: Identity & Positioning */}
           <div style={{ gridColumn: 'span 1' }}>
-            <div className="flex items-center gap-2" style={{ marginBottom: 'var(--space-3)' }}>
-              <div
+            <div
+              className="flex items-center gap-2"
+              style={{ marginBottom: 'var(--space-3)', cursor: 'pointer' }}
+              onClick={() => onNavigate('/')}
+            >
+              <img
+                src="/favicon.svg"
+                alt="BuildWithAfolayan Logo"
+                width={28}
+                height={28}
                 style={{
                   width: '28px',
                   height: '28px',
                   borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--text-primary)',
-                  color: 'var(--bg-primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 800,
-                  fontSize: '0.8rem',
-                  fontFamily: 'var(--font-mono)'
+                  display: 'block',
+                  flexShrink: 0
                 }}
-              >
-                FA
-              </div>
+              />
               <strong style={{ fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>
                 BuildWithAfolayan
               </strong>

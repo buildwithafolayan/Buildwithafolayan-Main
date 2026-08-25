@@ -50,23 +50,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
           style={{ cursor: 'pointer' }}
           onClick={() => handleNav('/')}
         >
-          <div
+          <img
+            src="/favicon.svg"
+            alt="BuildWithAfolayan Logo"
+            width={36}
+            height={36}
             style={{
               width: '36px',
               height: '36px',
               borderRadius: 'var(--radius-md)',
-              backgroundColor: 'var(--bg-contrast)',
-              color: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '1rem',
-              fontFamily: 'var(--font-mono)'
+              display: 'block',
+              flexShrink: 0
             }}
-          >
-            FA
-          </div>
+          />
           <div>
             <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
               BuildWithAfolayan
