@@ -1,0 +1,12 @@
+# BuildWithAfolayan Robots.txt
+# https://buildwithafolayan.com
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /internal
+Disallow: /staging
+Disallow: /api/
+
+# Sitemap Location
+Sitemap: https://buildwithafolayan.com/sitemap.xml
