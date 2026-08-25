@@ -687,7 +687,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           </div>
 
           <div className="grid grid-cols-3 gap-6">
-            {insightsData.map((article) => (
+            {insightsData.slice(0, 3).map((article) => (
               <InsightCard key={article.slug} article={article} onSelect={(slug) => onNavigate(`/insights/${slug}`)} />
             ))}
           </div>

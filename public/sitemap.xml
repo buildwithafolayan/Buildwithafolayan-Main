@@ -44,91 +44,95 @@
     <priority>0.7</priority>
   </url>
 
-  <!-- Primary Case Studies (P2 Evidence Set) -->
-  <url>
-    <loc>https://buildwithafolayan.com/work/omniflow</loc>
-    <lastmod>2026-08-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://buildwithafolayan.com/work/opsmatrix</loc>
-    <lastmod>2026-08-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
+  <!-- Primary Case Studies -->
   <url>
     <loc>https://buildwithafolayan.com/work/chat-gd</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/work/docustream</loc>
+    <loc>https://buildwithafolayan.com/work/omniflow-dispatch-engine</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/work/vanguard</loc>
-    <lastmod>2026-08-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <!-- Service Detail Pages -->
-  <url>
-    <loc>https://buildwithafolayan.com/services/custom-websites</loc>
+    <loc>https://buildwithafolayan.com/work/docustream-ai-ops-workflow</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/services/automations</loc>
+    <loc>https://buildwithafolayan.com/work/apex-inventory-sync</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/services/backend-systems</loc>
+    <loc>https://buildwithafolayan.com/work/vortex-telemetry-pipeline</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/services/business-tools</loc>
+    <loc>https://buildwithafolayan.com/work/vanguard-conversion-architecture</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
 
-  <!-- Technical Insights -->
+  <!-- Technical Insights & Architecture Articles -->
   <url>
     <loc>https://buildwithafolayan.com/insights</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://buildwithafolayan.com/insights/multi-tenant-realtime-ai-architecture</loc>
+    <lastmod>2026-08-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://buildwithafolayan.com/insights/idempotent-webhook-design</loc>
+    <lastmod>2026-08-25</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/insights/distributed-webhook-deduplication</loc>
+    <loc>https://buildwithafolayan.com/insights/scaling-postgresql-concurrency-pgbouncer</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/insights/deterministic-llm-document-extraction</loc>
+    <loc>https://buildwithafolayan.com/insights/event-driven-transactional-outbox-pattern</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://buildwithafolayan.com/insights/offline-first-pwa-architecture</loc>
+    <loc>https://buildwithafolayan.com/insights/deterministic-ai-extraction-pipelines</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://buildwithafolayan.com/insights/monolith-to-edge-migration-strategies</loc>
+    <lastmod>2026-08-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://buildwithafolayan.com/insights/core-web-vitals-b2b-conversion</loc>
+    <lastmod>2026-08-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 
-  <!-- Legal & Terms -->
+  <!-- Legal -->
   <url>
     <loc>https://buildwithafolayan.com/privacy</loc>
     <lastmod>2026-08-25</lastmod>

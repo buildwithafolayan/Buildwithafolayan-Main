@@ -104,6 +104,13 @@ export interface InsightArticle {
   readTime: string;
   category: 'Engineering' | 'Automation' | 'Business Systems' | 'Web' | 'Architecture' | 'Lessons From Building';
   summary: string;
+  keywords?: string[];
+  author?: {
+    name: string;
+    role: string;
+    bio: string;
+    verifiedOwnershipStatement: string;
+  };
   content: {
     intro: string;
     sections: {
