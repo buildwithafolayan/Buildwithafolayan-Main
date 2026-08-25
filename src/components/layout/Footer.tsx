@@ -56,7 +56,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <GithubIcon size={18} />
               </a>
               <a
-                href="https://linkedin.com/in/favourafolayan"
+                href="https://linkedin.com/in/favour-ayo-oluwa"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="LinkedIn"

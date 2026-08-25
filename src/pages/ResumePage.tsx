@@ -99,7 +99,7 @@ export const ResumePage: React.FC<ResumePageProps> = ({ onNavigate }) => {
                   <GithubIcon size={12} /> github.com/buildwithafolayan
                 </span>
                 <span className="flex items-center gap-1 justify-end">
-                  <LinkedinIcon size={12} /> linkedin.com/in/favourafolayan
+                  <LinkedinIcon size={12} /> linkedin.com/in/favour-ayo-oluwa
                 </span>
                 <span className="flex items-center gap-1 justify-end">
                   <MapPin size={12} /> Remote / Worldwide
