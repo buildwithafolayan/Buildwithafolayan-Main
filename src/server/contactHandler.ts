@@ -212,14 +212,24 @@ async function persistLeadToSupabase(
 }
 
 // ============================================================================
-// P0.5 & P0.6 — Resend Notification & User Confirmation Emails
 // ============================================================================
-async function sendResendEmails(
+// P0.5 & P0.6 — Transactional Email Dispatcher (Brevo & Resend Support)
+// ============================================================================
+async function sendTransactionalEmails(
   data: ValidatedContactSubmission,
   leadId: string,
-  env: { resendApiKey?: string; notificationEmail?: string; fromEmail?: string }
+  env: {
+    brevoApiKey?: string;
+    resendApiKey?: string;
+    notificationEmail?: string;
+    fromEmail?: string;
+  }
 ): Promise<{ ownerAlertSent: boolean; userAckSent: boolean }> {
-  if (!env.resendApiKey) {
+  const nodeProcess = typeof globalThis !== 'undefined' && 'process' in globalThis ? (globalThis as { process?: { env?: Record<string, string | undefined> } }).process : undefined;
+  const brevoKey = env.brevoApiKey || nodeProcess?.env?.BREVO_API_KEY;
+  const resendKey = env.resendApiKey || nodeProcess?.env?.RESEND_API_KEY;
+
+  if (!brevoKey && !resendKey) {
     return { ownerAlertSent: false, userAckSent: false };
   }
 
@@ -229,118 +239,153 @@ async function sendResendEmails(
   let ownerAlertSent = false;
   let userAckSent = false;
 
-  // 1. Site Owner Notification
-  try {
-    const ownerSubject = `New Project Inquiry — ${data.company ? data.company : data.name}`;
-    const ownerHtml = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #1c1917; line-height: 1.6;">
-        <div style="background: #0f172a; padding: 24px; border-radius: 8px 8px 0 0; color: #ffffff;">
-          <h2 style="margin: 0 0 8px; font-size: 20px;">New Project Lead Captured</h2>
-          <p style="margin: 0; color: #94a3b8; font-size: 13px; font-family: monospace;">Lead ID: ${leadId}</p>
+  const ownerSubject = `New Project Inquiry — ${data.company ? data.company : data.name}`;
+  const ownerHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #1c1917; line-height: 1.6;">
+      <div style="background: #0f172a; padding: 24px; border-radius: 8px 8px 0 0; color: #ffffff;">
+        <h2 style="margin: 0 0 8px; font-size: 20px;">New Project Lead Captured</h2>
+        <p style="margin: 0; color: #94a3b8; font-size: 13px; font-family: monospace;">Lead ID: ${leadId}</p>
+      </div>
+      <div style="background: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px;">
+          <tr><td style="padding: 8px 0; color: #64748b; width: 140px; font-weight: 600;">Name:</td><td style="padding: 8px 0; font-weight: bold;">${escapeHtml(data.name)}</td></tr>
+          <tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Email:</td><td style="padding: 8px 0;"><a href="mailto:${escapeHtml(data.email)}">${escapeHtml(data.email)}</a></td></tr>
+          <tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Company:</td><td style="padding: 8px 0;">${escapeHtml(data.company || 'Not provided')}</td></tr>
+          <tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Project Type:</td><td style="padding: 8px 0; font-weight: 600; color: #0284c7;">${escapeHtml(data.projectType)}</td></tr>
+          ${data.budget ? `<tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Budget:</td><td style="padding: 8px 0;">${escapeHtml(data.budget)}</td></tr>` : ''}
+          ${data.timeline ? `<tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Timeline:</td><td style="padding: 8px 0;">${escapeHtml(data.timeline)}</td></tr>` : ''}
+        </table>
+
+        <div style="background: #f8fafc; padding: 16px; border-radius: 6px; border-left: 4px solid #0284c7; margin-bottom: 20px;">
+          <strong style="display: block; font-size: 13px; color: #475569; margin-bottom: 6px; text-transform: uppercase; font-family: monospace;">Project Context & Requirements:</strong>
+          <p style="margin: 0; white-space: pre-wrap; font-size: 14px; color: #0f172a;">${escapeHtml(data.message)}</p>
         </div>
-        <div style="background: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px;">
-            <tr><td style="padding: 8px 0; color: #64748b; width: 140px; font-weight: 600;">Name:</td><td style="padding: 8px 0; font-weight: bold;">${escapeHtml(data.name)}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Email:</td><td style="padding: 8px 0;"><a href="mailto:${escapeHtml(data.email)}">${escapeHtml(data.email)}</a></td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Company:</td><td style="padding: 8px 0;">${escapeHtml(data.company || 'Not provided')}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Project Type:</td><td style="padding: 8px 0; font-weight: 600; color: #0284c7;">${escapeHtml(data.projectType)}</td></tr>
-            ${data.budget ? `<tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Budget:</td><td style="padding: 8px 0;">${escapeHtml(data.budget)}</td></tr>` : ''}
-            ${data.timeline ? `<tr><td style="padding: 8px 0; color: #64748b; font-weight: 600;">Timeline:</td><td style="padding: 8px 0;">${escapeHtml(data.timeline)}</td></tr>` : ''}
-          </table>
 
-          <div style="background: #f8fafc; padding: 16px; border-radius: 6px; border-left: 4px solid #0284c7; margin-bottom: 20px;">
-            <strong style="display: block; font-size: 13px; color: #475569; margin-bottom: 6px; text-transform: uppercase; font-family: monospace;">Project Context & Requirements:</strong>
-            <p style="margin: 0; white-space: pre-wrap; font-size: 14px; color: #0f172a;">${escapeHtml(data.message)}</p>
-          </div>
-
-          <div style="background: #f1f5f9; padding: 12px 16px; border-radius: 6px; font-size: 12px; color: #64748b; font-family: monospace;">
-            <div><strong>Attribution:</strong> ${escapeHtml(data.utmSource || 'Direct')} / ${escapeHtml(data.utmMedium || 'None')}</div>
-            <div><strong>Landing Page:</strong> ${escapeHtml(data.landingPage || '/')}</div>
-            <div><strong>Timestamp:</strong> ${data.submittedAt || new Date().toISOString()}</div>
-          </div>
+        <div style="background: #f1f5f9; padding: 12px 16px; border-radius: 6px; font-size: 12px; color: #64748b; font-family: monospace;">
+          <div><strong>Attribution:</strong> ${escapeHtml(data.utmSource || 'Direct')} / ${escapeHtml(data.utmMedium || 'None')}</div>
+          <div><strong>Landing Page:</strong> ${escapeHtml(data.landingPage || '/')}</div>
+          <div><strong>Timestamp:</strong> ${data.submittedAt || new Date().toISOString()}</div>
         </div>
       </div>
-    `;
+    </div>
+  `;
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.resendApiKey}`
-      },
-      body: JSON.stringify({
-        from: `BuildWithAfolayan Inquiries <${fromEmail}>`,
-        to: [ownerEmail],
-        reply_to: data.email,
-        subject: ownerSubject,
-        html: ownerHtml
-      })
-    });
-    ownerAlertSent = res.ok;
-  } catch (err) {
-    console.error('[Email Notification] Owner alert dispatch error:', err);
-  }
-
-  // 2. User Acknowledgement Email (Section P0.6)
-  try {
-    const userSubject = `Project Inquiry Received — Favour Afolayan`;
-    const userHtml = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; color: #1c1917; line-height: 1.6;">
-        <div style="padding: 24px 0; border-bottom: 2px solid #0284c7;">
-          <h2 style="margin: 0 0 4px; font-size: 20px; color: #0f172a;">BuildWithAfolayan</h2>
-          <p style="margin: 0; font-size: 13px; color: #64748b;">Technical Solutions & Business Systems</p>
-        </div>
-        <div style="padding: 24px 0;">
-          <p style="font-size: 15px; margin-bottom: 16px;">Hi ${escapeHtml(data.name)},</p>
-          <p style="font-size: 15px; margin-bottom: 16px;">
-            Thanks for reaching out. I've received your project details regarding <strong>${escapeHtml(data.projectType)}</strong> and will review the requirements before getting back to you.
-          </p>
-          
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 24px 0;">
-            <h4 style="margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">What Happens Next</h4>
-            <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155;">
-              <li style="margin-bottom: 8px;"><strong>Technical Feasibility Review:</strong> I will analyze the architecture, data contracts, and integration points.</li>
-              <li style="margin-bottom: 8px;"><strong>Direct Response:</strong> You will hear directly from me within 24 business hours.</li>
-              <li><strong>Discovery Blueprint:</strong> If aligned, we'll map out a fixed-scope roadmap and milestone deliveries.</li>
-            </ul>
-          </div>
-
-          <p style="font-size: 14px; color: #475569; margin-bottom: 20px;">
-            If you need an immediate technical consultation, you may also reserve a 30-minute discovery call directly on my calendar:
-          </p>
-
-          <div style="margin-bottom: 28px;">
-            <a href="https://cal.com/buildwithafolayan/discover-session" style="display: inline-block; background: #0284c7; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;">
-              View Availability on Cal.com →
-            </a>
-          </div>
-
-          <p style="font-size: 14px; color: #64748b; margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
-            Best regards,<br />
-            <strong>Favour Afolayan</strong><br />
-            <span style="font-size: 13px;">Technical Solutions Engineer | BuildWithAfolayan</span><br />
-            <a href="https://buildwithafolayan.com" style="color: #0284c7; font-size: 13px;">buildwithafolayan.com</a>
-          </p>
-        </div>
+  const userSubject = `Project Inquiry Received — Favour Afolayan`;
+  const userHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; color: #1c1917; line-height: 1.6;">
+      <div style="padding: 24px 0; border-bottom: 2px solid #0284c7;">
+        <h2 style="margin: 0 0 4px; font-size: 20px; color: #0f172a;">BuildWithAfolayan</h2>
+        <p style="margin: 0; font-size: 13px; color: #64748b;">Technical Solutions & Business Systems</p>
       </div>
-    `;
+      <div style="padding: 24px 0;">
+        <p style="font-size: 15px; margin-bottom: 16px;">Hi ${escapeHtml(data.name)},</p>
+        <p style="font-size: 15px; margin-bottom: 16px;">
+          Thanks for reaching out. I've received your project details regarding <strong>${escapeHtml(data.projectType)}</strong> and will review the requirements before getting back to you.
+        </p>
+        
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 24px 0;">
+          <h4 style="margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">What Happens Next</h4>
+          <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155;">
+            <li style="margin-bottom: 8px;"><strong>Technical Feasibility Review:</strong> I will analyze the architecture, data contracts, and integration points.</li>
+            <li style="margin-bottom: 8px;"><strong>Direct Response:</strong> You will hear directly from me within 24 business hours.</li>
+            <li><strong>Discovery Blueprint:</strong> If aligned, we'll map out a fixed-scope roadmap and milestone deliveries.</li>
+          </ul>
+        </div>
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.resendApiKey}`
-      },
-      body: JSON.stringify({
-        from: `Favour Afolayan <${fromEmail}>`,
-        to: [data.email],
-        subject: userSubject,
-        html: userHtml
-      })
-    });
-    userAckSent = res.ok;
-  } catch (err) {
-    console.error('[Email Notification] User confirmation dispatch error:', err);
+        <p style="font-size: 14px; color: #475569; margin-bottom: 20px;">
+          If you need an immediate technical consultation, you may also reserve a 30-minute discovery call directly on my calendar:
+        </p>
+
+        <div style="margin-bottom: 28px;">
+          <a href="https://cal.com/buildwithafolayan/discover-session" style="display: inline-block; background: #0284c7; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;">
+            View Availability on Cal.com →
+          </a>
+        </div>
+
+        <p style="font-size: 14px; color: #64748b; margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
+          Best regards,<br />
+          <strong>Favour Afolayan</strong><br />
+          <span style="font-size: 13px;">Technical Solutions Engineer | BuildWithAfolayan</span><br />
+          <a href="https://buildwithafolayan.com" style="color: #0284c7; font-size: 13px;">buildwithafolayan.com</a>
+        </p>
+      </div>
+    </div>
+  `;
+
+  // Brevo Provider Dispatch
+  if (brevoKey) {
+    try {
+      // 1. Owner Alert
+      const ownerRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'api-key': brevoKey
+        },
+        body: JSON.stringify({
+          sender: { name: 'BuildWithAfolayan Alerts', email: fromEmail },
+          to: [{ email: ownerEmail }],
+          replyTo: { email: data.email, name: data.name },
+          subject: ownerSubject,
+          htmlContent: ownerHtml
+        })
+      });
+      ownerAlertSent = ownerRes.ok;
+
+      // 2. User Confirmation Receipt
+      const userRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'api-key': brevoKey
+        },
+        body: JSON.stringify({
+          sender: { name: 'Favour Afolayan', email: fromEmail },
+          to: [{ email: data.email, name: data.name }],
+          subject: userSubject,
+          htmlContent: userHtml
+        })
+      });
+      userAckSent = userRes.ok;
+    } catch (err) {
+      console.error('[Brevo Dispatch] Email dispatch error:', err);
+    }
+  } else if (resendKey) {
+    // Resend Provider Dispatch
+    try {
+      const ownerRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${resendKey}`
+        },
+        body: JSON.stringify({
+          from: `BuildWithAfolayan Inquiries <${fromEmail}>`,
+          to: [ownerEmail],
+          reply_to: data.email,
+          subject: ownerSubject,
+          html: ownerHtml
+        })
+      });
+      ownerAlertSent = ownerRes.ok;
+
+      const userRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${resendKey}`
+        },
+        body: JSON.stringify({
+          from: `Favour Afolayan <${fromEmail}>`,
+          to: [data.email],
+          subject: userSubject,
+          html: userHtml
+        })
+      });
+      userAckSent = userRes.ok;
+    } catch (err) {
+      console.error('[Resend Dispatch] Email dispatch error:', err);
+    }
   }
 
   return { ownerAlertSent, userAckSent };
@@ -364,6 +409,7 @@ export async function processContactSubmission(
   env: {
     supabaseUrl?: string;
     supabaseServiceKey?: string;
+    brevoApiKey?: string;
     resendApiKey?: string;
     notificationEmail?: string;
     fromEmail?: string;
@@ -447,10 +493,10 @@ export async function processContactSubmission(
   recordIdempotency(idempotencyKey, leadId);
 
   // Attempt Email Notification
-  const emailResult = await sendResendEmails(data, leadId, env);
+  const emailResult = await sendTransactionalEmails(data, leadId, env);
 
   let warning: string | undefined;
-  if (env.resendApiKey && !emailResult.ownerAlertSent) {
+  if ((env.brevoApiKey || env.resendApiKey) && !emailResult.ownerAlertSent) {
     warning = 'Lead saved, but owner notification dispatch failed. Monitored in database.';
   }
 

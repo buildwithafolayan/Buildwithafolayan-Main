@@ -38,6 +38,7 @@ export async function submitContactLead(
   const env = {
     supabaseUrl: import.meta.env.VITE_SUPABASE_URL || 'https://akzoxzgukfwphdyeqgfp.supabase.co',
     supabaseServiceKey: import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_secret_Zxt_6yQ0YkWUcXYkEohrSA_Yyqq6mgE',
+    brevoApiKey: import.meta.env.VITE_BREVO_API_KEY,
     turnstileSecretKey: undefined
   };
 
