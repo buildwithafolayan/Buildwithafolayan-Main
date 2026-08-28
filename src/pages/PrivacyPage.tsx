@@ -51,7 +51,7 @@ export const PrivacyPage: React.FC = () => {
                 4. Contact
               </h3>
               <p>
-                If you have any questions regarding your data privacy, you can reach out directly to <strong>hello@buildwithafolayan.com</strong>.
+                If you have any questions regarding your data privacy, you can reach out directly to <strong>admin@buildwithafolayan.com</strong>.
               </p>
             </div>
           </div>

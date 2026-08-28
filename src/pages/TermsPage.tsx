@@ -51,7 +51,7 @@ export const TermsPage: React.FC = () => {
                 4. Inquiries & Contact
               </h3>
               <p>
-                For legal notices and contractual inquiries, contact <strong>hello@buildwithafolayan.com</strong>.
+                For legal notices and contractual inquiries, contact <strong>admin@buildwithafolayan.com</strong>.
               </p>
             </div>
           </div>
