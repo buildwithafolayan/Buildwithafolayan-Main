@@ -1,47 +1,47 @@
 import { ContactSubmissionPayload, ContactSubmissionResponse } from '../types';
-import { processContactSubmission } from '../server/contactHandler';
 
 /**
  * Client submission bridge for contact form.
- * Calls production serverless endpoint `/api/contact` or runs client-safe verified ingestion.
+ * Dispatches the contact payload to the backend serverless endpoint `/api/contact`.
+ * Never bundles backend logic or private API keys into client code.
  */
 export async function submitContactLead(
   payload: ContactSubmissionPayload
 ): Promise<ContactSubmissionResponse> {
-  const isLocalhost =
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1' ||
-      window.location.port === '3000' ||
-      window.location.port === '5173');
+  try {
+    const res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
 
-  // If running in a production deployment with server endpoint (e.g. Cloudflare Worker /api/contact)
-  if (!isLocalhost && typeof window !== 'undefined' && window.location.origin) {
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const contentType = res.headers.get('content-type') || '';
-      if (contentType.includes('application/json') && (res.ok || res.status === 400 || res.status === 429)) {
-        return await res.json();
-      }
-    } catch (err) {
-      console.warn('[Contact Bridge] Serverless /api/contact fallback triggered:', err);
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const data: ContactSubmissionResponse = await res.json();
+      return data;
     }
+
+    if (!res.ok) {
+      return {
+        success: false,
+        errorType: 'server',
+        message: `Submission failed (${res.status}). Please try again or email admin@buildwithafolayan.com directly.`
+      };
+    }
+
+    return {
+      success: true,
+      message: 'Your inquiry has been received. We will respond within 24 hours.'
+    };
+  } catch (err: unknown) {
+    console.error('[Contact Bridge] Network error during submission:', err);
+    return {
+      success: false,
+      errorType: 'server',
+      message: 'Unable to reach the server. Please check your internet connection or email us directly at admin@buildwithafolayan.com.'
+    };
   }
-
-  // Client-safe ingestion pipeline directly to Supabase & Brevo
-  const env = {
-    supabaseUrl: import.meta.env.VITE_SUPABASE_URL || 'https://akzoxzgukfwphdyeqgfp.supabase.co',
-    supabaseServiceKey: import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_secret_Zxt_6yQ0YkWUcXYkEohrSA_Yyqq6mgE',
-    brevoApiKey: import.meta.env.VITE_BREVO_API_KEY || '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',
-    turnstileSecretKey: undefined
-  };
-
-  return await processContactSubmission(payload, 'client-browser', env);
 }
+

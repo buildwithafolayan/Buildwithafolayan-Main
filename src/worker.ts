@@ -15,6 +15,12 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // Canonical redirect: redirect www to apex domain
+    if (url.hostname.startsWith('www.')) {
+      url.hostname = url.hostname.replace(/^www\./, '');
+      return Response.redirect(url.toString(), 301);
+    }
+
     // Handle Contact API Form Ingestion
     if (url.pathname === '/api/contact' && request.method === 'POST') {
       try {
@@ -22,9 +28,9 @@ export default {
         const clientIp = request.headers.get('cf-connecting-ip') || '127.0.0.1';
 
         const result = await processContactSubmission(payload, clientIp, {
-          supabaseUrl: env.SUPABASE_URL || 'https://akzoxzgukfwphdyeqgfp.supabase.co',
-          supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY || 'sb_secret_Zxt_6yQ0YkWUcXYkEohrSA_Yyqq6mgE',
-          brevoApiKey: env.BREVO_API_KEY || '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',
+          supabaseUrl: env.SUPABASE_URL,
+          supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY,
+          brevoApiKey: env.BREVO_API_KEY,
           resendApiKey: env.RESEND_API_KEY,
           notificationEmail: env.CONTACT_NOTIFICATION_EMAIL || 'admin@buildwithafolayan.com',
           fromEmail: env.CONTACT_FROM_EMAIL || 'admin@buildwithafolayan.com',
