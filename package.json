@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy",
     "test": "npx -y tsx -e \"import { runSelfVerification } from './src/tests/contactValidation.test.ts'; runSelfVerification().then(r => { console.log(JSON.stringify(r, null, 2)); if (!r.passed) process.exit(1); })\""
   },
   "dependencies": {
