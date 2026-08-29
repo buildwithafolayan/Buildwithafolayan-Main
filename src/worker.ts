@@ -67,7 +67,27 @@ export default {
       });
     }
 
-    // Fall back to Cloudflare Static Assets SPA
-    return env.ASSETS.fetch(request);
+    // Fall back to Cloudflare Static Assets SPA with defensive error recovery
+    if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+      try {
+        const response = await env.ASSETS.fetch(request);
+        if (response.status === 404 && !url.pathname.startsWith('/api/')) {
+          // If asset is not found directly and is not an API request, fallback to SPA index.html
+          const spaRequest = new Request(new URL('/index.html', request.url), request);
+          return await env.ASSETS.fetch(spaRequest);
+        }
+        return response;
+      } catch (err: unknown) {
+        // Fallback to /index.html if subpath request throws
+        try {
+          const spaRequest = new Request(new URL('/index.html', request.url), request);
+          return await env.ASSETS.fetch(spaRequest);
+        } catch {
+          return new Response('Asset binding error', { status: 500 });
+        }
+      }
+    }
+
+    return new Response('Static asset binding unavailable', { status: 500 });
   }
 };

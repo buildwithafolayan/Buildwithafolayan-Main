@@ -245,6 +245,99 @@ export async function runSelfVerification(): Promise<{ passed: boolean; results:
     );
   }
 
+  // --------------------------------------------------------------------------
+  // Test 12: Cloudflare Worker SPA Subpath Fetch Handler
+  // --------------------------------------------------------------------------
+  const mockAssets = {
+    fetch: async (req: Request) => {
+      const url = new URL(req.url);
+      if (url.pathname === '/index.html' || url.pathname === '/') {
+        return new Response('<!DOCTYPE html><html><head><title>BuildWithAfolayan</title></head><body><div id="root"></div></body></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html' }
+        });
+      }
+      if (url.pathname.startsWith('/assets/')) {
+        return new Response('console.log("asset");', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
+      }
+      return new Response('Not Found', { status: 404 });
+    }
+  };
+
+  const { default: worker } = await import('../worker');
+  const env = { ASSETS: mockAssets };
+
+  const rootRes = await worker.fetch(new Request('https://buildwithafolayan.com/'), env as any);
+  const subpathRes = await worker.fetch(new Request('https://buildwithafolayan.com/insights/business-automation-audit'), env as any);
+  const invalidRes = await worker.fetch(new Request('https://buildwithafolayan.com/insights/nonexistent-slug-test'), env as any);
+
+  const rootText = await rootRes.text();
+  const subpathText = await subpathRes.text();
+  const invalidText = await invalidRes.text();
+
+  if (
+    rootRes.status === 200 && rootText.includes('BuildWithAfolayan') &&
+    subpathRes.status === 200 && subpathText.includes('BuildWithAfolayan') &&
+    invalidRes.status === 200 && invalidText.includes('BuildWithAfolayan')
+  ) {
+    logPass('Worker/SPA: Cloudflare Worker fetch handler gracefully resolves root, valid subpaths, and invalid subpaths via SPA fallback');
+  } else {
+    logFail(
+      'Worker/SPA: Fetch handler failed SPA fallback',
+      `root: ${rootRes.status}, subpath: ${subpathRes.status}, invalid: ${invalidRes.status}`
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // Test 13: Production Sitemap XML Integrity & 12 New Insights Verification
+  // --------------------------------------------------------------------------
+  const fs = await import('fs');
+  const path = await import('path');
+  const sitemapPath = path.resolve(process.cwd(), 'public/sitemap.xml');
+  const sitemapXml = fs.readFileSync(sitemapPath, 'utf8');
+
+  const sitemapUrls: string[] = [];
+  const locRegex = /<loc>([^<]+)<\/loc>/g;
+  let locMatch;
+  while ((locMatch = locRegex.exec(sitemapXml)) !== null) {
+    sitemapUrls.push(locMatch[1]);
+  }
+
+  const sitemapSet = new Set(sitemapUrls);
+  const hasDuplicates = sitemapUrls.length !== sitemapSet.size;
+
+  const expected12NewSlugs = [
+    'business-automation-audit',
+    'replace-spreadsheet-driven-operations',
+    'lead-follow-up-state-machine',
+    'lead-routing-design',
+    'ai-document-automation-human-review',
+    'ai-automation-production-readiness',
+    'api-integration-failure-modes',
+    'webhook-replay-protection',
+    'spreadsheet-to-internal-application',
+    'offline-first-field-software',
+    'b2b-website-performance-metrics',
+    'b2b-quote-workflow'
+  ];
+
+  const all12InSitemap = expected12NewSlugs.every((slug) =>
+    sitemapSet.has(`https://buildwithafolayan.com/insights/${slug}`)
+  );
+
+  const all19InSitemap = insightsData.every((a) =>
+    sitemapSet.has(`https://buildwithafolayan.com/insights/${a.slug}`)
+  );
+
+  if (sitemapUrls.length >= 31 && !hasDuplicates && all12InSitemap && all19InSitemap) {
+    logPass(`Sitemap XML: Verified ${sitemapUrls.length} total URLs without duplicates; all 19 insights (including 12 new) present`);
+  } else {
+    logFail(
+      'Sitemap XML: Validation failed',
+      `total: ${sitemapUrls.length}, hasDuplicates: ${hasDuplicates}, all12: ${all12InSitemap}, all19: ${all19InSitemap}`
+    );
+  }
+
   return { passed: allPassed, results };
 }
 
