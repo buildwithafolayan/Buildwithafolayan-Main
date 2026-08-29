@@ -97,20 +97,70 @@ export interface ServiceItem {
   relatedCaseStudySlug: string;
 }
 
+export interface InsightReference {
+  title: string;
+  url: string;
+  publisher?: string;
+  authorOrSource?: string;
+  publishedYear?: string;
+  publishedDate?: string;
+  sourceType?: 'Documentation' | 'RFC / Standard' | 'Whitepaper' | 'Source Code' | 'Benchmark' | 'Article' | 'Specification' | string;
+  annotation?: string;
+}
+
+export interface InsightEvidenceItem {
+  claim: string;
+  basis: string;
+  metric?: string;
+  verificationSource?: string;
+}
+
+export interface InsightCTA {
+  headline?: string;
+  title?: string;
+  subtext?: string;
+  description?: string;
+  buttonText?: string;
+  buttonLink?: string;
+  targetPath?: string;
+}
+
+export interface AuthorProfile {
+  name: string;
+  role: string;
+  headline: string;
+  bio: string;
+  initials: string;
+  canonicalPath: string;
+  url: string;
+  sameAs: {
+    linkedin: string;
+    github: string;
+  };
+  verifiedStatementDefault: string;
+}
+
+export interface InsightAuthor {
+  name: string;
+  role: string;
+  bio: string;
+  verifiedOwnershipStatement: string;
+}
+
 export interface InsightArticle {
   slug: string;
   title: string;
   date: string;
+  dateModified?: string;
   readTime: string;
-  category: 'Engineering' | 'Automation' | 'Business Systems' | 'Web' | 'Architecture' | 'Lessons From Building';
+  category: 'Engineering' | 'Automation' | 'Business Systems' | 'Web' | 'Architecture' | 'Lessons From Building' | 'AI Systems';
+  primaryTopic?: string;
+  searchIntent?: string;
+  targetAudience?: string;
   summary: string;
+  thesis?: string;
   keywords?: string[];
-  author?: {
-    name: string;
-    role: string;
-    bio: string;
-    verifiedOwnershipStatement: string;
-  };
+  author?: InsightAuthor;
   content: {
     intro: string;
     sections: {
@@ -125,7 +175,13 @@ export interface InsightArticle {
     }[];
     conclusion: string;
   };
+  limitations?: string[];
+  evidence?: InsightEvidenceItem[];
+  references?: InsightReference[];
+  relatedInsightSlugs?: string[];
   relatedProjectSlug?: string;
+  relatedServiceId?: string;
+  cta?: InsightCTA;
 }
 
 export type EvidenceClaimType =

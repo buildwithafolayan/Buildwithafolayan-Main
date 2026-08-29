@@ -1,4 +1,4 @@
-// Section P1.1 & P1.2: SEO, Dynamic Metadata & Schema.org Structured Data
+import { primaryAuthor } from '../data/author';
 
 const SITE_URL = 'https://buildwithafolayan.com';
 const DEFAULT_OG_IMAGE = 'https://buildwithafolayan.com/og-image.png';
@@ -10,6 +10,7 @@ export interface SEOOptions {
   ogImage?: string;
   type?: 'website' | 'article' | 'profile';
   publishedTime?: string;
+  modifiedTime?: string;
   structuredData?: object | object[];
   noindex?: boolean;
 }
@@ -83,6 +84,13 @@ export function updatePageSEO(
   setMeta('meta[property="og:image"]', 'content', ogImageUrl);
   setMeta('meta[property="og:type"]', 'content', options.type || 'website');
 
+  if (options.publishedTime) {
+    setMeta('meta[property="article:published_time"]', 'content', options.publishedTime);
+  }
+  if (options.modifiedTime) {
+    setMeta('meta[property="article:modified_time"]', 'content', options.modifiedTime);
+  }
+
   // 6. Twitter / X Meta
   setMeta('meta[property="twitter:title"]', 'content', fullTitle);
   setMeta('meta[property="twitter:description"]', 'content', options.description);
@@ -130,17 +138,24 @@ export function generateArticleSchema(article: {
   description: string;
   slug: string;
   date: string;
+  dateModified?: string;
   author?: string;
+  primaryTopic?: string;
+  keywords?: string[];
 }) {
-  return {
+  const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': 'Article',
+    '@type': 'TechArticle',
     headline: article.title,
     description: article.description,
     author: {
       '@type': 'Person',
-      name: article.author || 'Favour Afolayan',
-      url: SITE_URL
+      name: article.author || primaryAuthor.name,
+      url: primaryAuthor.url,
+      sameAs: [
+        primaryAuthor.sameAs.linkedin,
+        primaryAuthor.sameAs.github
+      ]
     },
     publisher: {
       '@type': 'Organization',
@@ -153,4 +168,19 @@ export function generateArticleSchema(article: {
       '@id': `${SITE_URL}/insights/${article.slug}`
     }
   };
+
+  if (article.dateModified) {
+    schema.dateModified = article.dateModified;
+  }
+  if (article.keywords && article.keywords.length > 0) {
+    schema.keywords = article.keywords.join(', ');
+  }
+  if (article.primaryTopic) {
+    schema.about = {
+      '@type': 'Thing',
+      name: article.primaryTopic
+    };
+  }
+
+  return schema;
 }

@@ -1,8 +1,9 @@
 import { ContactSubmissionSchema, processContactSubmission } from '../server/contactHandler';
 import { generateBreadcrumbSchema, generateArticleSchema } from '../utils/seo';
 import { getProjectBySlug } from '../data/projects';
-import { getInsightBySlug } from '../data/insights';
+import { insightsData, getInsightBySlug, getRelatedInsights } from '../data/insights';
 import { getServiceById } from '../data/services';
+import { primaryAuthor } from '../data/author';
 
 // Automated verification suite for P0 Trust Infrastructure, P1 SEO, and Routing / Soft-404 Rejection
 
@@ -106,12 +107,20 @@ export async function runSelfVerification(): Promise<{ passed: boolean; results:
     title: 'Test Article',
     description: 'Test Description',
     slug: 'test-article',
-    date: '2026-08-25'
+    date: '2026-08-25',
+    dateModified: '2026-08-28',
+    primaryTopic: 'Database Architecture',
+    keywords: ['PostgreSQL', 'Concurreny']
   });
-  if (articleSchema['@type'] === 'Article' && articleSchema.headline === 'Test Article') {
-    logPass('SEO: Article JSON-LD generator verified');
+  if (
+    (articleSchema['@type'] === 'TechArticle' || articleSchema['@type'] === 'Article') &&
+    articleSchema.headline === 'Test Article' &&
+    articleSchema.dateModified === '2026-08-28' &&
+    (articleSchema.about as any)?.name === 'Database Architecture'
+  ) {
+    logPass('SEO: TechArticle JSON-LD generator verified with dateModified and primaryTopic');
   } else {
-    logFail('SEO: Article schema generated invalid format', '');
+    logFail('SEO: Article schema generated invalid format', JSON.stringify(articleSchema));
   }
 
   // --------------------------------------------------------------------------
@@ -144,14 +153,25 @@ export async function runSelfVerification(): Promise<{ passed: boolean; results:
   // Test 8: Insight Article Slug Resolution & Soft-404 Rejection
   // --------------------------------------------------------------------------
   const validArticle = getInsightBySlug('multi-tenant-realtime-ai-architecture');
+  const migrationDirect = getInsightBySlug('monolith-to-edge-migration-strategies');
+  const migrationAlias = getInsightBySlug('monolith-to-edge-migration');
   const invalidArticle = getInsightBySlug('nonexistent-article-slug');
+  const relatedList = getRelatedInsights(['multi-tenant-realtime-ai-architecture', 'idempotent-webhook-design', 'nonexistent-slug']);
 
-  if (validArticle?.slug === 'multi-tenant-realtime-ai-architecture' && invalidArticle === undefined) {
-    logPass('Routing/Soft-404: Insight article lookup resolves valid slugs and rejects invalid slugs as undefined (no soft fallback)');
+  if (
+    validArticle?.slug === 'multi-tenant-realtime-ai-architecture' &&
+    migrationDirect?.slug === 'monolith-to-edge-migration-strategies' &&
+    migrationAlias?.slug === 'monolith-to-edge-migration-strategies' &&
+    invalidArticle === undefined &&
+    relatedList.length === 2 &&
+    relatedList[0].slug === 'multi-tenant-realtime-ai-architecture' &&
+    relatedList[1].slug === 'idempotent-webhook-design'
+  ) {
+    logPass('Routing/Soft-404: Insight article lookup resolves valid slugs/aliases, filters non-matching related slugs, and rejects invalid slugs as undefined (no soft fallback)');
   } else {
     logFail(
       'Routing/Soft-404: Insight lookup failed',
-      `invalidArticle resolved to: ${JSON.stringify(invalidArticle?.slug)}`
+      `invalidArticle resolved to: ${JSON.stringify(invalidArticle?.slug)}, migrationAlias resolved to: ${JSON.stringify(migrationAlias?.slug)}`
     );
   }
 
@@ -174,6 +194,54 @@ export async function runSelfVerification(): Promise<{ passed: boolean; results:
     logFail(
       'Routing/Soft-404: Service lookup failed',
       `invalidService resolved to: ${JSON.stringify(invalidService?.id)}`
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // Test 10: Insight Article Data Model Integrity
+  // --------------------------------------------------------------------------
+  const allArticlesValid = insightsData.every(
+    (a) =>
+      Boolean(a.slug) &&
+      Boolean(a.title) &&
+      Boolean(a.date) &&
+      Boolean(a.readTime) &&
+      Boolean(a.summary) &&
+      Boolean(a.content?.intro) &&
+      Array.isArray(a.content?.sections) &&
+      a.content.sections.length > 0 &&
+      Boolean(a.content?.conclusion)
+  );
+
+  if (allArticlesValid && insightsData.length >= 7) {
+    logPass(`Insights Model: All ${insightsData.length} articles pass structure validation`);
+  } else {
+    logFail('Insights Model: Structure validation failed on active articles', `Total: ${insightsData.length}`);
+  }
+
+  // --------------------------------------------------------------------------
+  // Test 11: Shared Author Identity & E-E-A-T Layer Verification
+  // --------------------------------------------------------------------------
+  const allArticlesHaveAuthor = insightsData.every(
+    (a) =>
+      a.author?.name === primaryAuthor.name &&
+      Boolean(a.author?.role) &&
+      Boolean(a.author?.bio) &&
+      Boolean(a.author?.verifiedOwnershipStatement)
+  );
+
+  const authorHasValidProfiles =
+    Boolean(primaryAuthor.canonicalPath) &&
+    primaryAuthor.canonicalPath.startsWith('/') &&
+    primaryAuthor.sameAs.linkedin.startsWith('https://linkedin.com/') &&
+    primaryAuthor.sameAs.github.startsWith('https://github.com/');
+
+  if (allArticlesHaveAuthor && authorHasValidProfiles) {
+    logPass(`Author E-E-A-T: All ${insightsData.length} articles use consistent author identity (${primaryAuthor.name}) with verified external links`);
+  } else {
+    logFail(
+      'Author E-E-A-T: Verification failed',
+      `allArticlesHaveAuthor: ${allArticlesHaveAuthor}, authorHasValidProfiles: ${authorHasValidProfiles}`
     );
   }
 

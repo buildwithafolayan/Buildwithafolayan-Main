@@ -1,5 +1,6 @@
 import React from 'react';
 import { InsightArticle } from '../../types';
+import { primaryAuthor } from '../../data/author';
 import { Badge } from '../ui/Badge';
 import { ArrowRight, Clock, ShieldCheck } from 'lucide-react';
 
@@ -25,7 +26,12 @@ export const InsightCard: React.FC<InsightCardProps> = ({ article, onSelect }) =
     >
       <div>
         <div className="flex items-center justify-between" style={{ marginBottom: 'var(--space-3)', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <Badge variant="blue">{article.category}</Badge>
+          <div className="flex items-center gap-1.5" style={{ flexWrap: 'wrap' }}>
+            <Badge variant="blue">{article.category}</Badge>
+            {article.primaryTopic && article.primaryTopic !== article.category && (
+              <Badge variant="neutral">{article.primaryTopic}</Badge>
+            )}
+          </div>
           <span className="flex items-center gap-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
             <Clock size={12} /> {article.readTime}
           </span>
@@ -64,7 +70,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ article, onSelect }) =
       <div style={{ paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)', marginTop: 'auto' }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 'var(--space-2)' }}>
           <div className="flex items-center gap-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-primary)', fontWeight: 600 }}>
-            <span>Favour Afolayan</span>
+            <span>{article.author?.name || primaryAuthor.name}</span>
             <ShieldCheck size={13} color="var(--accent-emerald)" />
           </div>
           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{article.date}</span>

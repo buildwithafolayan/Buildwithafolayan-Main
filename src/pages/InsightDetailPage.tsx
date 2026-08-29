@@ -1,18 +1,27 @@
 import React, { useEffect } from 'react';
-import { getInsightBySlug } from '../data/insights';
+import { getInsightBySlug, getRelatedInsights } from '../data/insights';
 import { getProjectBySlug } from '../data/projects';
+import { getServiceById } from '../data/services';
+import { primaryAuthor } from '../data/author';
 import { NotFoundPage } from './NotFoundPage';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { GithubIcon, LinkedinIcon } from '../components/ui/Icons';
-import { updatePageSEO } from '../utils/seo';
+import { updatePageSEO, generateArticleSchema, generateBreadcrumbSchema } from '../utils/seo';
 import {
   ArrowLeft,
   ArrowRight,
   Clock,
   Tag,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  Lightbulb,
+  CheckCircle2,
+  AlertTriangle,
+  BookmarkCheck,
+  ExternalLink,
+  Compass,
+  Layers
 } from 'lucide-react';
 
 interface InsightDetailPageProps {
@@ -22,9 +31,19 @@ interface InsightDetailPageProps {
 
 export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNavigate }) => {
   const article = getInsightBySlug(slug);
+  
+  // Resolve data-driven relationships
   const relatedProject = article?.relatedProjectSlug
     ? getProjectBySlug(article.relatedProjectSlug)
     : null;
+
+  const relatedService = article?.relatedServiceId
+    ? getServiceById(article.relatedServiceId)
+    : null;
+
+  const relatedInsights = article?.relatedInsightSlugs
+    ? getRelatedInsights(article.relatedInsightSlugs)
+    : [];
 
   useEffect(() => {
     if (!article) return;
@@ -34,33 +53,24 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
       canonicalPath: `/insights/${article.slug}`,
       type: 'article',
       publishedTime: article.date,
-      structuredData: {
-        '@context': 'https://schema.org',
-        '@type': 'TechArticle',
-        headline: article.title,
-        description: article.summary,
-        datePublished: article.date,
-        keywords: article.keywords?.join(', '),
-        author: {
-          '@type': 'Person',
-          name: 'Favour Afolayan',
-          jobTitle: 'Technical Solutions Engineer',
-          url: 'https://buildwithafolayan.com',
-          sameAs: [
-            'https://linkedin.com/in/favour-ayo-oluwa',
-            'https://github.com/buildwithafolayan'
-          ]
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: 'BuildWithAfolayan',
-          url: 'https://buildwithafolayan.com'
-        },
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': `https://buildwithafolayan.com/insights/${article.slug}`
-        }
-      }
+      modifiedTime: article.dateModified,
+      structuredData: [
+        generateBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Engineering Insights', path: '/insights' },
+          { name: article.title, path: `/insights/${article.slug}` }
+        ]),
+        generateArticleSchema({
+          title: article.title,
+          description: article.summary,
+          slug: article.slug,
+          date: article.date,
+          dateModified: article.dateModified,
+          author: article.author?.name || primaryAuthor.name,
+          primaryTopic: article.primaryTopic || article.category,
+          keywords: article.keywords
+        })
+      ]
     });
   }, [article]);
 
@@ -95,10 +105,26 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
           {/* Article Header Meta */}
           <div className="flex items-center gap-3" style={{ marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
             <Badge variant="blue">{article.category}</Badge>
+            {article.primaryTopic && article.primaryTopic !== article.category && (
+              <Badge variant="neutral">{article.primaryTopic}</Badge>
+            )}
             <span className="flex items-center gap-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
               <Clock size={12} /> {article.readTime}
             </span>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>• {article.date}</span>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+              • {article.date}
+              {article.dateModified && ` (Updated: ${article.dateModified})`}
+            </span>
+            {article.targetAudience && (
+              <span className="flex items-center gap-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+                • <UserCheck size={12} /> Audience: {article.targetAudience}
+              </span>
+            )}
+            {article.searchIntent && (
+              <span className="flex items-center gap-1" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                • <Compass size={12} /> {article.searchIntent}
+              </span>
+            )}
           </div>
 
           <h1 style={{ fontSize: 'clamp(2rem, 4vw, 2.75rem)', marginBottom: 'var(--space-6)', lineHeight: 1.2 }}>
@@ -120,7 +146,20 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               flexWrap: 'wrap'
             }}
           >
-            <div className="flex items-center gap-3">
+            <div
+              className="flex items-center gap-3"
+              style={{ cursor: 'pointer' }}
+              onClick={() => onNavigate(primaryAuthor.canonicalPath)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onNavigate(primaryAuthor.canonicalPath);
+                }
+              }}
+              aria-label={`View author profile for ${article.author?.name || primaryAuthor.name}`}
+            >
               <div
                 style={{
                   width: '42px',
@@ -136,27 +175,27 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
                   fontFamily: 'var(--font-mono)'
                 }}
               >
-                FA
+                {primaryAuthor.initials}
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
-                    Favour Afolayan
+                    {article.author?.name || primaryAuthor.name}
                   </span>
                   <ShieldCheck size={15} color="var(--accent-emerald)" />
                 </div>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                  Technical Solutions Engineer & Founder • BuildWithAfolayan
+                  {article.author?.role || primaryAuthor.headline}
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               <a
-                href="https://linkedin.com/in/favour-ayo-oluwa"
+                href={primaryAuthor.sameAs.linkedin}
                 target="_blank"
-                rel="noreferrer"
-                aria-label="LinkedIn Profile"
+                rel="noopener noreferrer"
+                aria-label={`${primaryAuthor.name} LinkedIn Profile`}
                 style={{
                   padding: '0.35rem 0.65rem',
                   border: '1px solid var(--border-subtle)',
@@ -172,10 +211,10 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
                 <LinkedinIcon size={12} /> Connect
               </a>
               <a
-                href="https://github.com/buildwithafolayan"
+                href={primaryAuthor.sameAs.github}
                 target="_blank"
-                rel="noreferrer"
-                aria-label="GitHub Profile"
+                rel="noopener noreferrer"
+                aria-label={`${primaryAuthor.name} GitHub Profile`}
                 style={{
                   padding: '0.35rem 0.65rem',
                   border: '1px solid var(--border-subtle)',
@@ -200,13 +239,37 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               backgroundColor: 'var(--bg-subtle)',
               borderLeft: '4px solid var(--accent-blue)',
               borderRadius: 'var(--radius-sm)',
-              marginBottom: 'var(--space-8)'
+              marginBottom: article.thesis ? 'var(--space-4)' : 'var(--space-8)'
             }}
           >
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', fontWeight: 500, margin: 0, lineHeight: 1.6 }}>
               {article.summary}
             </p>
           </div>
+
+          {/* Core Architectural Thesis (If provided) */}
+          {article.thesis && (
+            <div
+              style={{
+                padding: 'var(--space-4) var(--space-5)',
+                backgroundColor: 'rgba(56, 189, 248, 0.05)',
+                border: '1px solid rgba(56, 189, 248, 0.25)',
+                borderLeft: '4px solid var(--accent-blue)',
+                borderRadius: 'var(--radius-sm)',
+                marginBottom: 'var(--space-8)'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: 'var(--space-1)' }}>
+                <Lightbulb size={15} color="var(--accent-blue)" />
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent-blue)', fontFamily: 'var(--font-mono)' }}>
+                  Core Architectural Thesis
+                </span>
+              </div>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', fontWeight: 600, margin: 0, lineHeight: 1.6 }}>
+                {article.thesis}
+              </p>
+            </div>
+          )}
 
           {/* Article Content Body */}
           <div className="article-body" style={{ fontSize: 'var(--text-base)', lineHeight: 1.8, color: 'var(--text-secondary)' }}>
@@ -262,6 +325,147 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               </p>
             </div>
 
+            {/* Architectural Proof & Measured Evidence (If provided) */}
+            {article.evidence && article.evidence.length > 0 && (
+              <div style={{ marginTop: 'var(--space-8)', padding: 'var(--space-6)', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: 'var(--space-4)' }}>
+                  <CheckCircle2 size={18} color="var(--accent-emerald)" />
+                  <h3 style={{ fontSize: 'var(--text-base)', fontWeight: 700, margin: 0 }}>
+                    Architectural Proof & Measured Evidence
+                  </h3>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                  {article.evidence.map((item, eIdx) => (
+                    <div
+                      key={eIdx}
+                      style={{
+                        padding: 'var(--space-4)',
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--border-subtle)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-1)' }}>
+                        <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
+                          {item.claim}
+                        </span>
+                        {item.metric && (
+                          <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', padding: '0.15rem 0.45rem', backgroundColor: 'var(--accent-emerald-subtle)', color: 'var(--accent-emerald)', borderRadius: 'var(--radius-sm)', fontWeight: 700 }}>
+                            {item.metric}
+                          </span>
+                        )}
+                      </div>
+                      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
+                        {item.basis}
+                      </p>
+                      {item.verificationSource && (
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 'var(--space-2)', fontFamily: 'var(--font-mono)' }}>
+                          Verification: {item.verificationSource}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Operational Tradeoffs & Architecture Boundaries (If provided) */}
+            {article.limitations && article.limitations.length > 0 && (
+              <div
+                style={{
+                  marginTop: 'var(--space-8)',
+                  padding: 'var(--space-6)',
+                  backgroundColor: 'rgba(234, 179, 8, 0.04)',
+                  border: '1px solid rgba(234, 179, 8, 0.2)',
+                  borderLeft: '4px solid #EAB308',
+                  borderRadius: 'var(--radius-md)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: 'var(--space-3)' }}>
+                  <AlertTriangle size={18} color="#EAB308" />
+                  <h3 style={{ fontSize: 'var(--text-sm)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#EAB308', margin: 0, fontFamily: 'var(--font-mono)' }}>
+                    Operational Tradeoffs & Architecture Boundaries
+                  </h3>
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 'var(--space-5)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                  {article.limitations.map((lim, lIdx) => (
+                    <li key={lIdx} style={{ marginBottom: 'var(--space-2)' }}>
+                      {lim}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Authoritative References & Primary Sources (If provided) */}
+            {article.references && article.references.length > 0 && (
+              <div style={{ marginTop: 'var(--space-8)', padding: 'var(--space-6)', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: 'var(--space-4)' }}>
+                  <BookmarkCheck size={18} color="var(--accent-blue)" />
+                  <h3 style={{ fontSize: 'var(--text-base)', fontWeight: 700, margin: 0 }}>
+                    Authoritative References & Primary Sources
+                  </h3>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                  {article.references.map((ref, rIdx) => (
+                    <div
+                      key={rIdx}
+                      style={{
+                        padding: 'var(--space-3) var(--space-4)',
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.25rem'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <a
+                          href={ref.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            fontSize: 'var(--text-sm)',
+                            fontWeight: 600,
+                            color: 'var(--accent-blue)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            textDecoration: 'none'
+                          }}
+                        >
+                          {ref.title} <ExternalLink size={13} />
+                        </a>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          {ref.sourceType && (
+                            <span style={{ fontSize: '0.68rem', fontFamily: 'var(--font-mono)', padding: '0.1rem 0.4rem', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)' }}>
+                              {ref.sourceType}
+                            </span>
+                          )}
+                          {(ref.publishedYear || ref.publishedDate) && (
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                              {ref.publishedYear || ref.publishedDate}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {(ref.publisher || ref.authorOrSource) && (
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                          Source: {ref.publisher || ref.authorOrSource}
+                        </div>
+                      )}
+                      {ref.annotation && (
+                        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', margin: 0, marginTop: '0.2rem', lineHeight: 1.5 }}>
+                          {ref.annotation}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Keyword Search Topics Cloud */}
             {article.keywords && article.keywords.length > 0 && (
               <div style={{ marginTop: 'var(--space-8)', paddingTop: 'var(--space-6)', borderTop: '1px solid var(--border-subtle)' }}>
@@ -308,11 +512,11 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               </div>
 
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
-                {article.author?.verifiedOwnershipStatement || 'Prepared and authored by Favour Afolayan based on production system designs and client builds.'}
+                {article.author?.verifiedOwnershipStatement || primaryAuthor.verifiedStatementDefault}
               </p>
 
               <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 'var(--space-4)' }}>
-                {article.author?.bio || 'Favour Afolayan builds high-throughput distributed systems, AI automation engines, and business-critical software architectures.'}
+                {article.author?.bio || primaryAuthor.bio}
               </p>
 
               <div className="flex items-center gap-3" style={{ flexWrap: 'wrap' }}>
@@ -321,12 +525,20 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
                   size="sm"
                   onClick={() => onNavigate('/contact')}
                 >
-                  Consult with Favour Afolayan
+                  Consult with {primaryAuthor.name}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onNavigate(primaryAuthor.canonicalPath)}
+                >
+                  About {primaryAuthor.name}
                 </Button>
                 <a
-                  href="https://linkedin.com/in/favour-ayo-oluwa"
+                  href={primaryAuthor.sameAs.linkedin}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
+                  aria-label={`${primaryAuthor.name} LinkedIn Profile`}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -338,13 +550,59 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
                 >
                   <LinkedinIcon size={14} /> Follow on LinkedIn
                 </a>
+                <a
+                  href={primaryAuthor.sameAs.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${primaryAuthor.name} GitHub Profile`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    fontSize: 'var(--text-xs)',
+                    color: 'var(--text-secondary)',
+                    fontWeight: 600
+                  }}
+                >
+                  <GithubIcon size={14} /> View GitHub
+                </a>
               </div>
             </div>
           </div>
         </div>
       </article>
 
-      {/* Related Project Bridge */}
+      {/* Related Technical Service Bridge (If linked) */}
+      {relatedService && (
+        <section className="section section-subtle section-bordered">
+          <div className="container-narrow">
+            <div className="card" style={{ padding: 'var(--space-6)', backgroundColor: 'var(--bg-surface)' }}>
+              <div className="flex items-center gap-2" style={{ marginBottom: 'var(--space-2)' }}>
+                <Layers size={16} color="var(--accent-blue)" />
+                <span className="section-label section-label-blue" style={{ margin: 0 }}>
+                  Related Technical Capability & Service
+                </span>
+              </div>
+              <h3 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-2)' }}>
+                {relatedService.title}
+              </h3>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginBottom: 'var(--space-4)', lineHeight: 1.6 }}>
+                {relatedService.tagline || relatedService.overview}
+              </p>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<ArrowRight size={14} />}
+                onClick={() => onNavigate(`/services/${relatedService.id}`)}
+              >
+                Explore {relatedService.title} Details
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Related Production Case Study Bridge (If linked) */}
       {relatedProject && (
         <section className="section section-subtle section-bordered">
           <div className="container-narrow">
@@ -369,25 +627,68 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
         </section>
       )}
 
-      {/* Contextual CTA */}
+      {/* Related Engineering Insights (If linked) */}
+      {relatedInsights.length > 0 && (
+        <section className="section section-bordered">
+          <div className="container-narrow">
+            <div style={{ marginBottom: 'var(--space-6)' }}>
+              <span className="section-label">Related Architectural Breakdowns</span>
+              <h2 style={{ fontSize: 'var(--text-2xl)', marginTop: 'var(--space-2)', marginBottom: 0 }}>
+                Continue Reading Engineering Insights
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {relatedInsights.map((rel) => (
+                <div
+                  key={rel.slug}
+                  className="card card-interactive"
+                  onClick={() => onNavigate(`/insights/${rel.slug}`)}
+                  style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between" style={{ marginBottom: 'var(--space-2)' }}>
+                      <Badge variant="blue">{rel.category}</Badge>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                        {rel.readTime}
+                      </span>
+                    </div>
+                    <h4 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-2)', lineHeight: 1.4, color: 'var(--text-primary)' }}>
+                      {rel.title}
+                    </h4>
+                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+                      {rel.summary}
+                    </p>
+                  </div>
+                  <div style={{ marginTop: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--accent-blue)', fontSize: 'var(--text-xs)', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                    Read Blueprint <ArrowRight size={13} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Contextual CTA (Dynamic or Default) */}
       <section className="section section-contrast text-center">
         <div className="container-narrow">
           <h2 style={{ color: '#F8FAFC', marginBottom: 'var(--space-3)' }}>
-            Building something similar for your business?
+            {article.cta?.headline || article.cta?.title || 'Building something similar for your business?'}
           </h2>
           <p style={{ color: '#94A3B8', fontSize: 'var(--text-lg)', marginBottom: 'var(--space-6)' }}>
-            Let's discuss your system requirements and build an automated, scalable solution.
+            {article.cta?.subtext || article.cta?.description || "Let's discuss your system requirements and build an automated, scalable solution."}
           </p>
           <Button
             variant="primary"
             size="lg"
             icon={<ArrowRight size={18} />}
-            onClick={() => onNavigate('/contact')}
+            onClick={() => onNavigate(article.cta?.targetPath || article.cta?.buttonLink || '/contact')}
           >
-            Start a Conversation
+            {article.cta?.buttonText || 'Start a Conversation'}
           </Button>
         </div>
       </section>
     </div>
   );
 };
+

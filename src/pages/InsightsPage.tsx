@@ -30,6 +30,9 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ onNavigate }) => {
       searchQuery === '' ||
       article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       article.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      article.primaryTopic?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      article.thesis?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      article.searchIntent?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       article.keywords?.some((kw) => kw.toLowerCase().includes(searchQuery.toLowerCase()));
 
     return matchesCategory && matchesQuery;
