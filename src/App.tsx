@@ -15,6 +15,10 @@ import { ResumePage } from './pages/ResumePage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { getProjectBySlug } from './data/projects';
+import { getInsightBySlug } from './data/insights';
+import { getServiceById } from './data/services';
 import { trackEvent } from './utils/analytics';
 
 // Normalize path (handle legacy hashes and trailing slashes)
@@ -69,13 +73,12 @@ export function App() {
 
     // 2. Case Studies (P2 Evidence Set & Slugs)
     if (path.startsWith('/work/')) {
-      let slug = path.replace('/work/', '');
-      // Canonical slug aliases for backward compatibility
-      if (slug === 'omniflow') slug = 'omniflow-dispatch-engine';
-      if (slug === 'opsmatrix') slug = 'opsmatrix-field-service-hub';
-      if (slug === 'docustream') slug = 'docustream-ai-ops-workflow';
-      if (slug === 'vanguard') slug = 'vanguard-conversion-architecture';
-      return <CaseStudyDetailPage slug={slug} onNavigate={navigateTo} />;
+      const slug = path.replace('/work/', '');
+      const project = getProjectBySlug(slug);
+      if (!project) {
+        return <NotFoundPage onNavigate={navigateTo} resourceType="project" requestedSlug={slug} />;
+      }
+      return <CaseStudyDetailPage slug={project.slug} onNavigate={navigateTo} />;
     }
 
     if (path === '/work') {
@@ -84,9 +87,12 @@ export function App() {
 
     // 3. Services (Canonical Routes & Aliases)
     if (path.startsWith('/services/')) {
-      let id = path.replace('/services/', '');
-      if (id === 'automations') id = 'workflow-automation';
-      return <ServiceDetailPage serviceId={id} onNavigate={navigateTo} />;
+      const id = path.replace('/services/', '');
+      const service = getServiceById(id);
+      if (!service) {
+        return <NotFoundPage onNavigate={navigateTo} resourceType="service" requestedSlug={id} />;
+      }
+      return <ServiceDetailPage serviceId={service.id} onNavigate={navigateTo} />;
     }
 
     if (path === '/services') {
@@ -106,7 +112,11 @@ export function App() {
     // 6. Insights & Engineering Articles
     if (path.startsWith('/insights/')) {
       const slug = path.replace('/insights/', '');
-      return <InsightDetailPage slug={slug} onNavigate={navigateTo} />;
+      const article = getInsightBySlug(slug);
+      if (!article) {
+        return <NotFoundPage onNavigate={navigateTo} resourceType="article" requestedSlug={slug} />;
+      }
+      return <InsightDetailPage slug={article.slug} onNavigate={navigateTo} />;
     }
 
     if (path === '/insights') {
@@ -132,8 +142,8 @@ export function App() {
       return <TermsPage />;
     }
 
-    // Default Fallback
-    return <HomePage onNavigate={navigateTo} />;
+    // 10. Strict 404 for any other unrecognized route
+    return <NotFoundPage onNavigate={navigateTo} />;
   };
 
   return (

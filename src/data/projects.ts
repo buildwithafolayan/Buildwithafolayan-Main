@@ -690,3 +690,32 @@ async def stream_persona_chat(
     githubUrl: 'https://github.com/buildwithafolayan'
   }
 ];
+
+const PROJECT_SLUG_ALIASES: Record<string, string> = {
+  'omniflow-dispatch-engine': 'omniflow',
+  'opsmatrix-field-service-hub': 'opsmatrix',
+  'docustream-ai-ops-workflow': 'docustream',
+  'vanguard-conversion-architecture': 'vanguard'
+};
+
+/**
+ * Resolves a case study by slug or canonical alias.
+ * Returns undefined if no matching project exists (no implicit fallback).
+ */
+export function getProjectBySlug(slug: string | undefined | null): CaseStudy | undefined {
+  if (!slug) return undefined;
+  const normalized = slug.trim().toLowerCase();
+  
+  // 1. Direct slug match
+  const directMatch = projectsData.find((p) => p.slug.toLowerCase() === normalized);
+  if (directMatch) return directMatch;
+  
+  // 2. Known alias resolution
+  const mappedSlug = PROJECT_SLUG_ALIASES[normalized];
+  if (mappedSlug) {
+    return projectsData.find((p) => p.slug.toLowerCase() === mappedSlug);
+  }
+  
+  return undefined;
+}
+

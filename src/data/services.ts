@@ -295,3 +295,29 @@ export const servicesData: ServiceItem[] = [
     relatedCaseStudySlug: 'opsmatrix'
   }
 ];
+
+const SERVICE_ID_ALIASES: Record<string, string> = {
+  'automations': 'workflow-automation'
+};
+
+/**
+ * Resolves a service capability by ID or canonical alias.
+ * Returns undefined if no matching service exists (no implicit fallback).
+ */
+export function getServiceById(id: string | undefined | null): ServiceItem | undefined {
+  if (!id) return undefined;
+  const normalized = id.trim().toLowerCase();
+  
+  // 1. Direct ID match
+  const directMatch = servicesData.find((s) => s.id.toLowerCase() === normalized);
+  if (directMatch) return directMatch;
+  
+  // 2. Known alias resolution
+  const mappedId = SERVICE_ID_ALIASES[normalized];
+  if (mappedId) {
+    return servicesData.find((s) => s.id.toLowerCase() === mappedId);
+  }
+  
+  return undefined;
+}
+

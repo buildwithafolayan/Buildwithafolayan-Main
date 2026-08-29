@@ -1,7 +1,10 @@
 import { ContactSubmissionSchema, processContactSubmission } from '../server/contactHandler';
 import { generateBreadcrumbSchema, generateArticleSchema } from '../utils/seo';
+import { getProjectBySlug } from '../data/projects';
+import { getInsightBySlug } from '../data/insights';
+import { getServiceById } from '../data/services';
 
-// Automated verification suite for P0 Trust Infrastructure & P1 SEO
+// Automated verification suite for P0 Trust Infrastructure, P1 SEO, and Routing / Soft-404 Rejection
 
 export async function runSelfVerification(): Promise<{ passed: boolean; results: string[] }> {
   const results: string[] = [];
@@ -111,5 +114,69 @@ export async function runSelfVerification(): Promise<{ passed: boolean; results:
     logFail('SEO: Article schema generated invalid format', '');
   }
 
+  // --------------------------------------------------------------------------
+  // Test 7: Case Study Slug Resolution & Soft-404 Rejection
+  // --------------------------------------------------------------------------
+  const chatGd = getProjectBySlug('chat-gd');
+  const omniflowDirect = getProjectBySlug('omniflow');
+  const omniflowAlias = getProjectBySlug('omniflow-dispatch-engine');
+  const docustreamDirect = getProjectBySlug('docustream');
+  const docustreamAlias = getProjectBySlug('docustream-ai-ops-workflow');
+  const invalidProject = getProjectBySlug('nonexistent-project-slug');
+
+  if (
+    chatGd?.slug === 'chat-gd' &&
+    omniflowDirect?.slug === 'omniflow' &&
+    omniflowAlias?.slug === 'omniflow' &&
+    docustreamDirect?.slug === 'docustream' &&
+    docustreamAlias?.slug === 'docustream' &&
+    invalidProject === undefined
+  ) {
+    logPass('Routing/Soft-404: Case study lookup correctly resolves valid slugs/aliases and rejects invalid slugs as undefined (no soft fallback)');
+  } else {
+    logFail(
+      'Routing/Soft-404: Case study lookup failed',
+      `invalidProject resolved to: ${JSON.stringify(invalidProject?.slug)}`
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // Test 8: Insight Article Slug Resolution & Soft-404 Rejection
+  // --------------------------------------------------------------------------
+  const validArticle = getInsightBySlug('multi-tenant-realtime-ai-architecture');
+  const invalidArticle = getInsightBySlug('nonexistent-article-slug');
+
+  if (validArticle?.slug === 'multi-tenant-realtime-ai-architecture' && invalidArticle === undefined) {
+    logPass('Routing/Soft-404: Insight article lookup resolves valid slugs and rejects invalid slugs as undefined (no soft fallback)');
+  } else {
+    logFail(
+      'Routing/Soft-404: Insight lookup failed',
+      `invalidArticle resolved to: ${JSON.stringify(invalidArticle?.slug)}`
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // Test 9: Service Capability Resolution & Soft-404 Rejection
+  // --------------------------------------------------------------------------
+  const customWebsites = getServiceById('custom-websites');
+  const automationsAlias = getServiceById('automations');
+  const workflowAutomation = getServiceById('workflow-automation');
+  const invalidService = getServiceById('nonexistent-service-id');
+
+  if (
+    customWebsites?.id === 'custom-websites' &&
+    automationsAlias?.id === 'workflow-automation' &&
+    workflowAutomation?.id === 'workflow-automation' &&
+    invalidService === undefined
+  ) {
+    logPass('Routing/Soft-404: Service lookup resolves valid IDs/aliases and rejects invalid IDs as undefined (no soft fallback)');
+  } else {
+    logFail(
+      'Routing/Soft-404: Service lookup failed',
+      `invalidService resolved to: ${JSON.stringify(invalidService?.id)}`
+    );
+  }
+
   return { passed: allPassed, results };
 }
+

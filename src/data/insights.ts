@@ -434,3 +434,14 @@ export async function GET(req: Request) {
     relatedProjectSlug: 'vanguard-conversion-architecture'
   }
 ];
+
+/**
+ * Resolves an engineering insight article by slug.
+ * Returns undefined if no matching article exists (no implicit fallback).
+ */
+export function getInsightBySlug(slug: string | undefined | null): InsightArticle | undefined {
+  if (!slug) return undefined;
+  const normalized = slug.trim().toLowerCase();
+  return insightsData.find((a) => a.slug.toLowerCase() === normalized);
+}
+

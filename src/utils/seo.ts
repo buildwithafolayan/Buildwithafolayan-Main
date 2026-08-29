@@ -11,6 +11,7 @@ export interface SEOOptions {
   type?: 'website' | 'article' | 'profile';
   publishedTime?: string;
   structuredData?: object | object[];
+  noindex?: boolean;
 }
 
 export function updatePageSEO(
@@ -59,7 +60,14 @@ export function updatePageSEO(
   setMeta('meta[name="description"]', 'content', options.description);
   setMeta('meta[name="title"]', 'content', fullTitle);
 
-  // 3. Canonical Link
+  // 3. Robots Meta Tag (Enforce noindex on 404s and soft-404 fallbacks)
+  if (options.noindex) {
+    setMeta('meta[name="robots"]', 'content', 'noindex, nofollow');
+  } else {
+    setMeta('meta[name="robots"]', 'content', 'index, follow');
+  }
+
+  // 4. Canonical Link
   let canonicalEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
   if (!canonicalEl) {
     canonicalEl = document.createElement('link');
@@ -68,20 +76,20 @@ export function updatePageSEO(
   }
   canonicalEl.setAttribute('href', canonicalUrl);
 
-  // 4. OpenGraph Tags
+  // 5. OpenGraph Tags
   setMeta('meta[property="og:title"]', 'content', fullTitle);
   setMeta('meta[property="og:description"]', 'content', options.description);
   setMeta('meta[property="og:url"]', 'content', canonicalUrl);
   setMeta('meta[property="og:image"]', 'content', ogImageUrl);
   setMeta('meta[property="og:type"]', 'content', options.type || 'website');
 
-  // 5. Twitter / X Meta
+  // 6. Twitter / X Meta
   setMeta('meta[property="twitter:title"]', 'content', fullTitle);
   setMeta('meta[property="twitter:description"]', 'content', options.description);
   setMeta('meta[property="twitter:url"]', 'content', canonicalUrl);
   setMeta('meta[property="twitter:image"]', 'content', ogImageUrl);
 
-  // 6. Dynamic JSON-LD Structured Data
+  // 7. Dynamic JSON-LD Structured Data
   if (options.structuredData) {
     let scriptEl = document.querySelector('script[data-dynamic-ld]') as HTMLScriptElement | null;
     if (!scriptEl) {
@@ -91,6 +99,12 @@ export function updatePageSEO(
       document.head.appendChild(scriptEl);
     }
     scriptEl.textContent = JSON.stringify(options.structuredData);
+  } else {
+    // Remove dynamic structured data script if not provided on this route
+    const existingScript = document.querySelector('script[data-dynamic-ld]');
+    if (existingScript) {
+      existingScript.remove();
+    }
   }
 
   // Smooth scroll to top on route change

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
-import { insightsData } from '../data/insights';
-import { projectsData } from '../data/projects';
+import { getInsightBySlug } from '../data/insights';
+import { getProjectBySlug } from '../data/projects';
+import { NotFoundPage } from './NotFoundPage';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { GithubIcon, LinkedinIcon } from '../components/ui/Icons';
@@ -20,12 +21,13 @@ interface InsightDetailPageProps {
 }
 
 export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNavigate }) => {
-  const article = insightsData.find((a) => a.slug === slug) || insightsData[0];
-  const relatedProject = article.relatedProjectSlug
-    ? projectsData.find((p) => p.slug === article.relatedProjectSlug)
+  const article = getInsightBySlug(slug);
+  const relatedProject = article?.relatedProjectSlug
+    ? getProjectBySlug(article.relatedProjectSlug)
     : null;
 
   useEffect(() => {
+    if (!article) return;
     updatePageSEO({
       title: `${article.title} | BuildWithAfolayan`,
       description: article.summary,
@@ -61,6 +63,10 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
       }
     });
   }, [article]);
+
+  if (!article) {
+    return <NotFoundPage onNavigate={onNavigate} resourceType="article" requestedSlug={slug} />;
+  }
 
   return (
     <div className="insight-detail animate-fade-in">

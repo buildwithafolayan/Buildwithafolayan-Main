@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
-import { servicesData } from '../data/services';
-import { projectsData } from '../data/projects';
+import { getServiceById } from '../data/services';
+import { getProjectBySlug } from '../data/projects';
+import { NotFoundPage } from './NotFoundPage';
 import { ArchitectureDiagram } from '../components/ui/ArchitectureDiagram';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -21,10 +22,13 @@ interface ServiceDetailPageProps {
 }
 
 export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({ serviceId, onNavigate }) => {
-  const service = servicesData.find((s) => s.id === serviceId) || servicesData[0];
-  const relatedProject = projectsData.find((p) => p.slug === service.relatedCaseStudySlug);
+  const service = getServiceById(serviceId);
+  const relatedProject = service?.relatedCaseStudySlug
+    ? getProjectBySlug(service.relatedCaseStudySlug)
+    : null;
 
   useEffect(() => {
+    if (!service) return;
     updatePageSEO({
       title: `${service.title} | BuildWithAfolayan`,
       description: service.overview,
@@ -42,6 +46,10 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({ serviceId,
       }
     });
   }, [service]);
+
+  if (!service) {
+    return <NotFoundPage onNavigate={onNavigate} resourceType="service" requestedSlug={serviceId} />;
+  }
 
   return (
     <div className="service-detail animate-fade-in">

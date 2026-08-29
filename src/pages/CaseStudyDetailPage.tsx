@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { projectsData } from '../data/projects';
+import { getProjectBySlug } from '../data/projects';
+import { NotFoundPage } from './NotFoundPage';
 import { ArchitectureDiagram } from '../components/ui/ArchitectureDiagram';
 import { DecisionCard } from '../components/ui/DecisionCard';
 import { MetricCard } from '../components/ui/MetricCard';
@@ -25,9 +26,10 @@ interface CaseStudyDetailPageProps {
 }
 
 export const CaseStudyDetailPage: React.FC<CaseStudyDetailPageProps> = ({ slug, onNavigate }) => {
-  const project = projectsData.find((p) => p.slug === slug) || projectsData[0];
+  const project = getProjectBySlug(slug);
 
   useEffect(() => {
+    if (!project) return;
     updatePageSEO({
       title: `${project.title} — Case Study`,
       description: project.summary,
@@ -39,6 +41,10 @@ export const CaseStudyDetailPage: React.FC<CaseStudyDetailPageProps> = ({ slug, 
       ])
     });
   }, [project]);
+
+  if (!project) {
+    return <NotFoundPage onNavigate={onNavigate} resourceType="project" requestedSlug={slug} />;
+  }
 
   return (
     <div className="case-study-detail animate-fade-in">
