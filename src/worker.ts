@@ -73,15 +73,21 @@ export default {
         const response = await env.ASSETS.fetch(request);
         if (response.status === 404 && !url.pathname.startsWith('/api/')) {
           // If asset is not found directly and is not an API request, fallback to SPA index.html
-          const spaRequest = new Request(new URL('/index.html', request.url), request);
-          return await env.ASSETS.fetch(spaRequest);
+          const spaUrl = new URL('/index.html', request.url);
+          return await env.ASSETS.fetch(new Request(spaUrl.toString(), {
+            method: 'GET',
+            headers: request.headers
+          }));
         }
         return response;
-      } catch (err: unknown) {
+      } catch {
         // Fallback to /index.html if subpath request throws
         try {
-          const spaRequest = new Request(new URL('/index.html', request.url), request);
-          return await env.ASSETS.fetch(spaRequest);
+          const spaUrl = new URL('/index.html', request.url);
+          return await env.ASSETS.fetch(new Request(spaUrl.toString(), {
+            method: 'GET',
+            headers: request.headers
+          }));
         } catch {
           return new Response('Asset binding error', { status: 500 });
         }
@@ -91,3 +97,4 @@ export default {
     return new Response('Static asset binding unavailable', { status: 500 });
   }
 };
+
