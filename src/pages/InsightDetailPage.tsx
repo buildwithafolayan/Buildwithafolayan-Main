@@ -82,9 +82,12 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
     <div className="insight-detail animate-fade-in">
       <article className="section section-hero section-bordered">
         <div className="container-narrow">
-          <button
-            type="button"
-            onClick={() => onNavigate('/insights')}
+          <a
+            href="/insights"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/insights');
+            }}
             style={{
               background: 'none',
               border: 'none',
@@ -95,12 +98,13 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               color: 'var(--text-secondary)',
               fontSize: 'var(--text-sm)',
               fontWeight: 600,
+              textDecoration: 'none',
               cursor: 'pointer',
               marginBottom: 'var(--space-6)'
             }}
           >
             <ArrowLeft size={16} /> Back to Insights
-          </button>
+          </a>
 
           {/* Article Header Meta */}
           <div className="flex items-center gap-3" style={{ marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
@@ -146,17 +150,13 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               flexWrap: 'wrap'
             }}
           >
-            <div
+            <a
+              href={primaryAuthor.canonicalPath}
               className="flex items-center gap-3"
-              style={{ cursor: 'pointer' }}
-              onClick={() => onNavigate(primaryAuthor.canonicalPath)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onNavigate(primaryAuthor.canonicalPath);
-                }
+              style={{ textDecoration: 'none', color: 'inherit', cursor: 'pointer' }}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(primaryAuthor.canonicalPath);
               }}
               aria-label={`View author profile for ${article.author?.name || primaryAuthor.name}`}
             >
@@ -188,7 +188,7 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
                   {article.author?.role || primaryAuthor.headline}
                 </div>
               </div>
-            </div>
+            </a>
 
             <div className="flex items-center gap-2">
               <a
@@ -523,14 +523,24 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => onNavigate('/contact')}
+                  asLink
+                  href="/contact"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/contact');
+                  }}
                 >
                   Consult with {primaryAuthor.name}
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => onNavigate(primaryAuthor.canonicalPath)}
+                  asLink
+                  href={primaryAuthor.canonicalPath}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(primaryAuthor.canonicalPath);
+                  }}
                 >
                   About {primaryAuthor.name}
                 </Button>
@@ -592,8 +602,13 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               <Button
                 variant="primary"
                 size="sm"
+                asLink
+                href={`/services/${relatedService.id}`}
                 icon={<ArrowRight size={14} />}
-                onClick={() => onNavigate(`/services/${relatedService.id}`)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(`/services/${relatedService.id}`);
+                }}
               >
                 Explore {relatedService.title} Details
               </Button>
@@ -617,8 +632,13 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
               <Button
                 variant="secondary"
                 size="sm"
+                asLink
+                href={`/work/${relatedProject.slug}`}
                 icon={<ArrowRight size={14} />}
-                onClick={() => onNavigate(`/work/${relatedProject.slug}`)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(`/work/${relatedProject.slug}`);
+                }}
               >
                 Inspect Case Study Proof
               </Button>
@@ -639,11 +659,23 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
             </div>
             <div className="grid grid-cols-2 gap-4">
               {relatedInsights.map((rel) => (
-                <div
+                <a
                   key={rel.slug}
+                  href={`/insights/${rel.slug}`}
                   className="card card-interactive"
-                  onClick={() => onNavigate(`/insights/${rel.slug}`)}
-                  style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(`/insights/${rel.slug}`);
+                  }}
+                  style={{
+                    padding: 'var(--space-5)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    textDecoration: 'none',
+                    color: 'inherit',
+                    cursor: 'pointer'
+                  }}
                 >
                   <div>
                     <div className="flex items-center justify-between" style={{ marginBottom: 'var(--space-2)' }}>
@@ -662,7 +694,7 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
                   <div style={{ marginTop: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--accent-blue)', fontSize: 'var(--text-xs)', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                     Read Blueprint <ArrowRight size={13} />
                   </div>
-                </div>
+                </a>
               ))}
             </div>
           </div>
@@ -681,8 +713,13 @@ export const InsightDetailPage: React.FC<InsightDetailPageProps> = ({ slug, onNa
           <Button
             variant="primary"
             size="lg"
+            asLink
+            href={article.cta?.targetPath || article.cta?.buttonLink || '/contact'}
             icon={<ArrowRight size={18} />}
-            onClick={() => onNavigate(article.cta?.targetPath || article.cta?.buttonLink || '/contact')}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(article.cta?.targetPath || article.cta?.buttonLink || '/contact');
+            }}
           >
             {article.cta?.buttonText || 'Start a Conversation'}
           </Button>
