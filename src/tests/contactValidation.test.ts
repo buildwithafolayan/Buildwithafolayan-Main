@@ -131,6 +131,8 @@ export async function runSelfVerification(): Promise<{ passed: boolean; results:
   const omniflowAlias = getProjectBySlug('omniflow-dispatch-engine');
   const docustreamDirect = getProjectBySlug('docustream');
   const docustreamAlias = getProjectBySlug('docustream-ai-ops-workflow');
+  const portalDirect = getProjectBySlug('secure-client-portal');
+  const portalAlias = getProjectBySlug('client-portal');
   const invalidProject = getProjectBySlug('nonexistent-project-slug');
 
   if (
@@ -139,9 +141,11 @@ export async function runSelfVerification(): Promise<{ passed: boolean; results:
     omniflowAlias?.slug === 'omniflow' &&
     docustreamDirect?.slug === 'docustream' &&
     docustreamAlias?.slug === 'docustream' &&
+    portalDirect?.slug === 'secure-client-portal' &&
+    portalAlias?.slug === 'secure-client-portal' &&
     invalidProject === undefined
   ) {
-    logPass('Routing/Soft-404: Case study lookup correctly resolves valid slugs/aliases and rejects invalid slugs as undefined (no soft fallback)');
+    logPass('Routing/Soft-404: Case study lookup correctly resolves valid slugs/aliases (including secure-client-portal) and rejects invalid slugs as undefined (no soft fallback)');
   } else {
     logFail(
       'Routing/Soft-404: Case study lookup failed',
