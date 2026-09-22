@@ -30,12 +30,12 @@ export const experienceData: TimelineItem[] = [
   },
   {
     period: '2017 — 2021',
-    role: 'B.Sc. in Computer Science & Information Systems',
-    organization: 'University Engineering Faculty',
+    role: 'B.Sc. in Computer Science',
+    organization: 'University of Ibadan',
     type: 'Education',
     description: 'Focused on distributed systems, database management systems, software engineering methodologies, and algorithm design.',
     achievements: [
-      'Graduated with First Class Honors; awarded best capstone project for distributed task scheduling architecture.',
+      'Capstone research project focused on distributed task scheduling and asynchronous processing architecture.',
       'Served as student chapter lead for software engineering and open-source development seminars.'
     ]
   },

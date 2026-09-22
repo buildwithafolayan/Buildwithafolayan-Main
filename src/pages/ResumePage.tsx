@@ -178,12 +178,14 @@ export const ResumePage: React.FC<ResumePageProps> = ({ onNavigate }) => {
             </h3>
             <div className="grid grid-cols-2 gap-4" style={{ fontSize: 'var(--text-xs)' }}>
               <div style={{ padding: 'var(--space-3)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' }}>
-                <strong>B.Sc. in Computer Science & Information Systems</strong>
-                <div style={{ color: 'var(--text-muted)' }}>First Class Honors • Top Capstone Project</div>
+                <strong style={{ display: 'block', color: 'var(--text-primary)' }}>B.Sc. in Computer Science</strong>
+                <div style={{ color: 'var(--accent-blue)', fontWeight: 600, marginTop: '2px' }}>University of Ibadan</div>
+                <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>Algorithms, Distributed Systems & Software Architecture</div>
               </div>
               <div style={{ padding: 'var(--space-3)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' }}>
-                <strong>AWS Certified Solutions Architect (Associate)</strong>
-                <div style={{ color: 'var(--text-muted)' }}>Cloud Infrastructure & Distributed Security</div>
+                <strong style={{ display: 'block', color: 'var(--text-primary)' }}>AWS Certified Solutions Architect (Associate)</strong>
+                <div style={{ color: 'var(--accent-blue)', fontWeight: 600, marginTop: '2px' }}>Amazon Web Services (AWS)</div>
+                <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>Cloud Infrastructure & Distributed Security</div>
               </div>
             </div>
           </div>

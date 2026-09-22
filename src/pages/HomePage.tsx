@@ -555,7 +555,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 </div>
                 <div className="flex items-center justify-between" style={{ fontSize: 'var(--text-xs)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Education:</span>
-                  <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>B.Sc. Computer Science (1st Class)</span>
+                  <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>B.Sc. Computer Science, University of Ibadan</span>
                 </div>
                 <div className="flex items-center justify-between" style={{ fontSize: 'var(--text-xs)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Accreditation:</span>
